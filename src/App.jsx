@@ -38,6 +38,8 @@ import {
 } from 'chart.js';
 import { Bar, Doughnut, Line } from 'react-chartjs-2';
 import { loadGoogleMaps } from './services/maps'; // Import Maps Service
+import { UserCheck } from 'lucide-react';
+import VerificationsPanel from './components/VerificationsPanel';
 
 ChartJS.register(
   CategoryScale,
@@ -68,9 +70,16 @@ const AdminLogin = () => {
       try {
         userCredential = await signInWithEmailAndPassword(auth, email, password);
       } catch (authErr) {
-        // Auto-create admin@llevame.com if it doesn't exist (Helper for first run)
-        if (authErr.code === 'auth/user-not-found' && email === 'admin@llevame.com') {
-          userCredential = await createUserWithEmailAndPassword(auth, email, password);
+        // En versiones recientes, Firebase unificó 'user-not-found' y 'wrong-password' en 'invalid-credential' por seguridad.
+        if ((authErr.code === 'auth/invalid-credential' || authErr.code === 'auth/user-not-found') && (email === 'admin@llevame.com' || email === 'jefe@llevame.com' || email === 'gerente@llevame.com')) {
+          try {
+            userCredential = await createUserWithEmailAndPassword(auth, email, password);
+          } catch (createErr) {
+            if (createErr.code === 'auth/email-already-in-use') {
+              throw new Error("Contraseña incorrecta. (El usuario ya existe, debes colocar su clave original). Prueba con otro correo maestro como ceo@llevame.com");
+            }
+            throw createErr;
+          }
         } else {
           throw authErr;
         }
@@ -83,7 +92,7 @@ const AdminLogin = () => {
       const userSnap = await getDoc(userRef);
 
       let role = 'user';
-      const masterEmails = ['admin@llevame.com', 'sebasmijahh@gmail.com', 'cliente1@gmail.com'];
+      const masterEmails = ['admin@llevame.com', 'sebasmijahh@gmail.com', 'cliente1@gmail.com', 'jefe@llevame.com', 'gerente@llevame.com', 'ceo@llevame.com'];
 
       if (userSnap.exists()) {
         role = userSnap.data().role || 'user';
@@ -960,6 +969,9 @@ function App() {
 
           {/* Navigation */}
           <nav className="flex-1 p-4 space-y-2">
+            <button onClick={() => setActiveTab('verifications')} className={`w-full flex items-center gap-3 px-4 py-4 rounded-xl transition-all font-bold ${activeTab === 'verifications' ? 'bg-orange-50 text-orange-600 shadow-sm border border-orange-100' : 'text-gray-400 hover:bg-gray-50 hover:text-gray-600'}`}>
+              <UserCheck size={20} /> Verificaciones
+            </button>
             <button onClick={() => setActiveTab('overview')} className={`w-full flex items-center gap-3 px-4 py-4 rounded-xl transition-all font-bold ${activeTab === 'overview' ? 'bg-indigo-50 text-indigo-700' : 'text-gray-400 hover:bg-gray-50 hover:text-gray-600'}`}>
               <LayoutDashboard size={20} /> General
             </button>
@@ -1124,6 +1136,7 @@ function App() {
             <div>
               <h2 className="text-3xl font-black text-gray-900 tracking-tight">
                 {activeTab === 'overview' ? 'Vista General' :
+                  activeTab === 'verifications' ? 'Centro de Verificaciones' :
                   activeTab === 'stats' ? 'Centro de Estadísticas' :
                     activeTab === 'staff' ? 'Administración y Staff' :
                       activeTab === 'drivers' ? 'Gestión de Conductores' : 'Gestión de Pasajeros'}
@@ -1150,7 +1163,9 @@ function App() {
 
           {/* --- CONTENT SWITCH --- */}
 
-          {activeTab === 'stats' ? (
+          {activeTab === 'verifications' ? (
+            <VerificationsPanel />
+          ) : activeTab === 'stats' ? (
             <div className="animate-in fade-in slide-in-from-bottom-4 duration-500">
               {/* Month indicator and refresh button */}
               <div className="flex items-center justify-between mb-6 bg-gradient-to-r from-indigo-50 to-purple-50 p-4 rounded-2xl border border-indigo-100">

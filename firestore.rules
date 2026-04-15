@@ -1,0 +1,49 @@
+// ═══════════════════════════════════════════════════════════════
+// FIRESTORE SECURITY RULES — LLEVAME APP
+// Copia esto en: Firebase Console → Firestore → Rules
+// ═══════════════════════════════════════════════════════════════
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ── Índice de cédulas únicas ──────────────────────────────
+    // Cualquier usuario autenticado puede leer (verificar disponibilidad)
+    // Solo puede escribir si el uid del documento coincide con el suyo
+    match /cedulas_index/{cedula} {
+      allow read: if request.auth != null;
+      allow write: if request.auth != null
+        && (
+          !resource.data.keys().hasAny(['uid'])  // doc nuevo
+          || resource.data.uid == request.auth.uid  // su propia cédula
+        );
+    }
+
+    // ── Índice de aliases únicos ──────────────────────────────
+    match /aliases_index/{alias} {
+      allow read: if request.auth != null;
+      allow write: if request.auth != null
+        && (
+          !resource.data.keys().hasAny(['uid'])
+          || resource.data.uid == request.auth.uid
+        );
+    }
+
+    // ── Perfiles de usuario ───────────────────────────────────
+    match /llevame_users/{userId} {
+      allow read: if request.auth != null;
+      allow write: if request.auth != null
+        && request.auth.uid == userId;
+    }
+
+    // ── Verificaciones KYC ────────────────────────────────────
+    match /conductores_verificaciones/{uid} {
+      allow read: if request.auth != null;
+      allow write: if request.auth != null
+        && (
+          request.auth.uid == uid  // el propio conductor
+          || request.auth.token.admin == true  // o admin
+        );
+    }
+
+  }
+}

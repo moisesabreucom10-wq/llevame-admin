@@ -2,6 +2,7 @@ import { initializeApp } from "firebase/app";
 import { getFirestore } from "firebase/firestore";
 import { getDatabase } from "firebase/database"; // Realtime Database
 import { getAuth } from "firebase/auth";
+import { getStorage } from "firebase/storage";
 
 const firebaseConfig = {
     apiKey: "AIzaSyCj31yOYezP6JjFU9NHPW1toRCQuICTKZs",
@@ -20,3 +21,4 @@ const app = initializeApp(firebaseConfig);
 export const db = getFirestore(app);
 export const realtimeDb = getDatabase(app); // Para ubicaciones en tiempo real
 export const auth = getAuth(app);
+export const storage = getStorage(app);
